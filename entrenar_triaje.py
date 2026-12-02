@@ -141,7 +141,7 @@ sns.barplot(
 )
 
 plt.title(
-    'Evaluación por Clases - Matriz de Confusión (Modelo SVM)',
+    'Evaluación por Clases - Matriz de Confusión (SVM, umbral crítico = 0.35)',
     fontsize=11,
     weight='bold',
 )
