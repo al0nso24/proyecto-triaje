@@ -7,32 +7,39 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score, precision_score, recall_score
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
+from sklearn.model_selection import StratifiedKFold, cross_validate
+import numpy as np
 
 #Carga de datos
 df = pd.read_csv('dataset_triaje_sintetico.csv')
 X = df.drop('prioridad', axis=1)
 y = df['prioridad']
 
-#Partición Train (70%), Validation (15%), Test (15%)
-X_train, X_temp, y_train, y_temp = train_test_split(
-    X, y, test_size=0.30, random_state=42, stratify=y
-)
-X_val, X_test, y_val, y_test = train_test_split(
-    X_temp, y_temp, test_size=0.50, random_state=42, stratify=y_temp
+#Partición Train (85%), Test (15%)
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.15, random_state=42, stratify=y
 )
 
 #Escalamiento
 scaler = StandardScaler()
 X_train_scaled = scaler.fit_transform(X_train)
-X_val_scaled = scaler.transform(X_val)
 X_test_scaled = scaler.transform(X_test)
 
+#Validación cruzada estratificada (5 folds) para obtener métricas de validación
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
 #Modelo Baseline: Regresión Logística
-baseline = LogisticRegression(max_iter=1000, random_state=42)
-baseline.fit(X_train_scaled, y_train)
-
+baseline = LogisticRegression(max_iter=1000, class_weight="balanced", random_state=42)
 #Modelo principal (SVM entrenado con datos escalados)
-modelo_svm = SVC(probability=True, random_state=42)
+modelo_svm = SVC(probability=True, class_weight="balanced", random_state=42)
+
+cv_lr = cross_validate(baseline, X_train_scaled, y_train, cv=cv, scoring='recall_macro')
+cv_svm = cross_validate(modelo_svm, X_train_scaled, y_train, cv=cv, scoring='recall_macro')
+
+print(f"CV Recall Macro (Reg. Logística): {cv_lr['test_score'].mean():.4f}")
+print(f"CV Recall Macro (SVM)           : {cv_svm['test_score'].mean():.4f}")
+
+# Ajustar en todo el set de entrenamiento escalado
+baseline.fit(X_train_scaled, y_train)
 modelo_svm.fit(X_train_scaled, y_train)
 
 #Función para imprimir métricas de Validación y Prueba
@@ -64,16 +71,36 @@ def evaluar_modelo(nombre, modelo, X_v, y_v, X_t, y_t):
 evaluar_modelo(
     "Baseline (Regresión Logística)",
     baseline,
-    X_val_scaled,
-    y_val,
+    X_train_scaled,
+    y_train,
     X_test_scaled,
     y_test
 )
 
 #X_val_scaled y X_test_scaled para el SVM
 y_pred_test = evaluar_modelo(
-    "Modelo Principal (SVM)", modelo_svm, X_val_scaled, y_val, X_test_scaled, y_test
+    "Modelo Principal (SVM)", modelo_svm, X_train_scaled, y_train, X_test_scaled, y_test
 )
+
+UMBRAL_CRITICO = 0.35
+def predecirUmbral(modelo, X_datos, umbral = UMBRAL_CRITICO):
+    # Obtener probabilidades de predicción
+    probabilidades = modelo.predict_proba(X_datos)
+    
+    #Inicializar lista para almacenar predicciones
+    predicciones = []
+    
+    for prob in probabilidades:
+        #Si la probabilidad de la clase crítica (índice 2) es mayor o igual al umbral, asignar clase crítica
+        if prob[2] >= umbral:
+            predicciones.append(2)
+        else:
+            #De lo contrario, asignar la clase con la mayor probabilidad entre las clases 0 y 1
+            predicciones.append(int(np.argmax(prob[:2])))
+    
+    return np.array(predicciones)
+
+y_pred_test = predecirUmbral(modelo_svm, X_test_scaled, umbral = UMBRAL_CRITICO)
 
 print("\nReporte detallado por clase (SVM - Test):")
 print(
@@ -128,7 +155,8 @@ print("Gráfico de barras guardado como 'matriz_confusion.png'")
 
 #Serialización del modelo
 joblib.dump(modelo_svm, 'modelo_triaje.pkl')
-print("Modelo serializado guardado como 'modelo_triaje.pkl'")
+joblib.dump(scaler, "scaler_triaje.pkl")
+print("Modelo serializado y escalador guardados")
 
 #Prueba de inferencia rápida en consola
 paciente_nuevo = pd.DataFrame([{
@@ -152,7 +180,7 @@ paciente_nuevo = pd.DataFrame([{
 
 #Escalando también los datos del paciente nuevo antes de predecir con SVM
 paciente_nuevo_scaled = scaler.transform(paciente_nuevo)
-prediccion = modelo_svm.predict(paciente_nuevo_scaled)[0]
+prediccion = predecirUmbral(modelo_svm, paciente_nuevo_scaled, umbral=UMBRAL_CRITICO)[0]
 
 niveles = {
     0: 'Prioridad 0 - Leve',
