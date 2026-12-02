@@ -22,64 +22,50 @@
     "1": "Media",
     "2": "Alta"
   },
-  "particion": "70/15/15 estratificada, semilla 42",
+  "particion": "85/15 estratificada (semilla 42) + validación cruzada estratificada (5 folds) sobre train",
+  "preprocesamiento": {
+    "escalado": "StandardScaler ajustado solo en train",
+    "balanceo_clases": "class_weight='balanced'",
+    "umbral_clase_alta": 0.35
+  },
   "metricas": {
     "regresion_logistica": {
-      "accuracy_val": 0.7467,
-      "accuracy_test": 0.6311,
-      "f1_ponderado_val": 0.7471,
-      "f1_ponderado_test": 0.6298,
-      "f1_macro_test": 0.6266,
-      "recall_por_clase_test": [
-        0.684,
-        0.65,
-        0.51
-      ],
-      "matriz_confusion_test": [
-        [
-          52,
-          24,
-          0
-        ],
-        [
-          25,
-          65,
-          10
-        ],
-        [
-          4,
-          20,
-          25
-        ]
-      ]
+      "cv_5fold_recall_macro": 0.6993,
+      "accuracy_train": 0.6910,
+      "accuracy_test": 0.6267,
+      "precision_ponderada_train": 0.6934,
+      "precision_ponderada_test": 0.6303,
+      "recall_ponderado_train": 0.6910,
+      "recall_ponderado_test": 0.6267,
+      "f1_ponderado_train": 0.6872,
+      "f1_ponderado_test": 0.6242
     },
     "svm": {
-      "accuracy_val": 0.7333,
-      "accuracy_test": 0.6889,
-      "f1_ponderado_val": 0.7338,
-      "f1_ponderado_test": 0.6888,
-      "f1_macro_test": 0.6902,
-      "recall_por_clase_test": [
-        0.737,
+      "cv_5fold_recall_macro": 0.7180,
+      "accuracy_train": 0.7953,
+      "accuracy_test": 0.71,
+      "precision_ponderada_test": 0.71,
+      "recall_ponderado_test": 0.71,
+      "f1_ponderado_test": 0.71,
+      "precision_por_clase_test": [
+        0.75,
         0.69,
-        0.612
+        0.67
+      ],
+      "recall_por_clase_test": [
+        0.75,
+        0.71,
+        0.63
+      ],
+      "f1_por_clase_test": [
+        0.75,
+        0.70,
+        0.65
       ],
       "matriz_confusion_test": [
-        [
-          56,
-          19,
-          1
-        ],
-        [
-          24,
-          69,
-          7
-        ],
-        [
-          3,
-          16,
-          30
-        ]
+        [57, 18, 1],
+        [15, 71, 14],
+        [4, 14, 31]
       ]
     }
   }
