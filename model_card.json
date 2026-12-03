@@ -26,47 +26,56 @@
   "preprocesamiento": {
     "escalado": "StandardScaler ajustado solo en train",
     "balanceo_clases": "class_weight='balanced'",
-    "umbral_clase_alta": 0.35
+    "umbral_clase_alta": 0.27
   },
   "metricas": {
     "regresion_logistica": {
       "cv_5fold_recall_macro": 0.6993,
-      "accuracy_train": 0.6910,
+      "accuracy_train": 0.691,
       "accuracy_test": 0.6267,
       "precision_ponderada_train": 0.6934,
       "precision_ponderada_test": 0.6303,
-      "recall_ponderado_train": 0.6910,
+      "recall_ponderado_train": 0.691,
       "recall_ponderado_test": 0.6267,
       "f1_ponderado_train": 0.6872,
       "f1_ponderado_test": 0.6242
     },
     "svm": {
-      "cv_5fold_recall_macro": 0.7180,
-      "accuracy_train": 0.7953,
-      "accuracy_test": 0.71,
-      "precision_ponderada_test": 0.71,
-      "recall_ponderado_test": 0.71,
-      "f1_ponderado_test": 0.71,
+      "cv_5fold_f1_macro": "0.710 ± 0.027",
+      "cv_5fold_recall_alta": "0.752 ± 0.083",
+      "accuracy_test": 0.69,
       "precision_por_clase_test": [
-        0.75,
+        0.72,
         0.69,
-        0.67
+        0.64
       ],
       "recall_por_clase_test": [
         0.75,
-        0.71,
-        0.63
-      ],
-      "f1_por_clase_test": [
-        0.75,
-        0.70,
-        0.65
+        0.64,
+        0.69
       ],
       "matriz_confusion_test": [
-        [57, 18, 1],
-        [15, 71, 14],
-        [4, 14, 31]
+        [
+          57,
+          17,
+          2
+        ],
+        [
+          19,
+          64,
+          17
+        ],
+        [
+          3,
+          12,
+          34
+        ]
       ]
     }
+  },
+  "hiperparametros": {
+    "m__C": 10,
+    "m__class_weight": "balanced",
+    "m__gamma": 0.01
   }
 }

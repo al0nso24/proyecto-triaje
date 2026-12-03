@@ -3,6 +3,7 @@ from datetime import date, datetime
 from functools import wraps
 
 import joblib
+import numpy as np
 import pandas as pd
 from dotenv import load_dotenv
 from flask import Flask, g, jsonify, request
@@ -16,7 +17,6 @@ from werkzeug.security import check_password_hash, generate_password_hash
 BASE = os.path.dirname(os.path.abspath(__file__))
 load_dotenv(os.path.join(BASE, "..", ".env"))
 MODELS = os.path.join(BASE, "..")
-
 
 
 def configurar_mysql():
@@ -54,6 +54,7 @@ model = joblib.load(os.path.join(MODELS, "modelo_triaje.pkl"))
 card = json.load(open(os.path.join(MODELS, "model_card.json"), encoding="utf-8"))
 FEATURES = card["features"]
 LABELS = {int(k): v for k, v in card["clases"].items()}
+UMBRAL = card["preprocesamiento"]["umbral_clase_alta"]
 ORDEN = {"Alta": 0, "Media": 1, "Baja": 2}
 ROLES = ("Enfermería", "Médico", "Administrador")
 ESTADOS = ("En espera", "En atención", "Finalizado")
@@ -135,12 +136,11 @@ def usuario_json(u):
 def registro():
     d = request.get_json(force=True, silent=True) or {}
     nombre, correo = str(d.get("nombre", "")).strip(), str(d.get("correo", "")).strip().lower()
-    clave, rol = str(d.get("clave", "")), d.get("rol")
+    clave, rol = str(d.get("clave", "")), "Enfermería"  # el rol ya no lo decide el cliente (INC-04)
     errores = []
     if not nombre: errores.append("Falta el nombre")
     if "@" not in correo: errores.append("Correo inválido")
     if len(clave) < 6: errores.append("La contraseña debe tener al menos 6 caracteres")
-    if rol not in ROLES: errores.append("Selecciona un rol válido")
     if errores:
         return jsonify(errores=errores), 400
     if Usuario.query.filter_by(correo=correo).first():
@@ -223,8 +223,9 @@ def criticos(d):
 
 def analizar(entrada):
     x = pd.DataFrame([entrada], columns=FEATURES)
-    pred = LABELS[int(model.predict(x)[0])]
-    probs = {LABELS[int(c)]: round(float(p), 3) for c, p in zip(model.classes_, model.predict_proba(x)[0])}
+    proba = model.predict_proba(x)[0]
+    pred = LABELS[2 if proba[2] >= UMBRAL else int(np.argmax(proba[:2]))]
+    probs = {LABELS[int(c)]: round(float(p), 3) for c, p in zip(model.classes_, proba)}
     datos = {k: entrada[k] for k in FEATURES}
     crit = criticos(datos)
     return {"prioridad_sugerida": pred, "probabilidades": probs, "factores": factores(datos),
@@ -306,6 +307,8 @@ def revisar(aid):
     final, motivo = d.get("prioridad_final"), str(d.get("motivo") or "").strip()
     if final not in ORDEN:
         return jsonify(errores=["'prioridad_final' debe ser Alta, Media o Baja"]), 400
+    if a.revisada_por and final == actual(a):  # INC-02: evita confirmaciones duplicadas
+        return jsonify(errores=["Esta atención ya fue revisada con esa prioridad"]), 409
     if final != a.prioridad_ml and not motivo:
         return jsonify(errores=["El motivo es obligatorio al modificar la prioridad sugerida"]), 400
     quien = f"{g.user.nombre} ({g.user.rol})"
@@ -373,4 +376,4 @@ with app.app_context():
     db.create_all()
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000, debug=True)
+    app.run(host="127.0.0.1", port=5000, debug=False)

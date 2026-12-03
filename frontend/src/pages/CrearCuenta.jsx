@@ -32,7 +32,7 @@ export default function CrearCuenta() {
         <label className="campo"><span>Rol</span>
           <select required value={f.rol} onChange={set("rol")}>
             <option value="">Selecciona tu rol</option>
-            <option>Enfermería</option><option>Médico</option><option>Administrador</option>
+            <option>Enfermería</option><option>Médico</option>
           </select></label>
         <Alerta>{error}</Alerta>
         <button className="btn primary full" disabled={cargando}>{cargando ? "Registrando…" : "Registrarse"}</button>
