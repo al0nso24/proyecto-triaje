@@ -44,7 +44,7 @@ def configurar_mysql():
 
 
 app = Flask(__name__)
-CORS(app)
+CORS(app, origins=os.getenv("CORS_ORIGIN", "*").split(","))
 app.config["SQLALCHEMY_DATABASE_URI"] = configurar_mysql()
 app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "cambiar-en-produccion")
 db = SQLAlchemy(app)

@@ -1,0 +1,20 @@
+LR  CV: {'f1_macro': '0.681±0.020', 'acc': '0.676±0.020', 'recall_alta': '0.766±0.056'}
+Mejores parámetros: {'m__C': 10, 'm__class_weight': 'balanced', 'm__gamma': 0.01}
+SVM CV f1_macro: 0.710 ± 0.027
+SVM CV acc: 0.707 ± 0.026
+SVM CV recall_alta: 0.752 ± 0.083
+Umbral de Alta elegido: 0.27
+              precision    recall  f1-score   support
+
+        Baja       0.72      0.75      0.74        76
+       Media       0.69      0.64      0.66       100
+        Alta       0.64      0.69      0.67        49
+
+    accuracy                           0.69       225
+   macro avg       0.68      0.69      0.69       225
+weighted avg       0.69      0.69      0.69       225
+
+[[57 17  2]
+ [19 64 17]
+ [ 3 12 34]]
+Guardado modelo_triaje.pkl (Pipeline) y model_card.json
